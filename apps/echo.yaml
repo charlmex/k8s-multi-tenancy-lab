@@ -1,5 +1,6 @@
-# A tiny TCP server and a client pod, used to test network policies.
-# Applied into a namespace with kubectl -n.
+# Two small pods for practising: "echo" answers on TCP port 8080, and
+# "client" is a pod you can exec into to test connections.
+# Apply into a namespace with: kubectl -n <namespace> apply -f apps/echo.yaml
 apiVersion: v1
 kind: Pod
 metadata:

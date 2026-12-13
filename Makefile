@@ -1,15 +1,13 @@
-.PHONY: up test down all lint
+.PHONY: tutorial verify down lint
 
-up:      ## Create the kind cluster, install Capsule and the tenants
-	scripts/up.sh
+tutorial: ## Run every command in tutorial/ in order (creates the cluster)
+	scripts/run-tutorial.sh
 
-test:    ## Run every isolation check (installs the vclusters too)
-	tests/run-all.sh
+verify:   ## Check the end state after the tutorial
+	tests/verify.sh
 
-all: up test
-
-down:    ## Delete the kind cluster
+down:     ## Delete the cluster and the tutorial's users
 	scripts/down.sh
 
-lint:    ## Shellcheck the scripts
+lint:     ## Shellcheck the scripts
 	shellcheck -x scripts/*.sh tests/*.sh

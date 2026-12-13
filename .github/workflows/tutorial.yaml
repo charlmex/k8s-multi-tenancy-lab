@@ -1,0 +1,61 @@
+name: tutorial
+
+# Runs the tutorial exactly as written in tutorial/*.md on a fresh kind
+# cluster, then checks the end state. If a chapter's commands or expected
+# results stop matching reality, this fails.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KIND_VERSION: v0.33.0
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh tests/*.sh
+      - name: helm lint
+        run: helm lint charts/hello
+
+  tutorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: azure/setup-helm@v5
+
+      - name: Install kind
+        run: |
+          curl -fsSLo kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+          sudo install kind /usr/local/bin/
+
+      - name: Run every chapter's commands
+        run: make tutorial
+
+      - name: Check the end state
+        run: make verify
+
+      - name: Debug on failure
+        if: failure()
+        run: |
+          kubectl get nodes -L pool || true
+          kubectl get tenants -o wide || true
+          kubectl get ns --show-labels || true
+          kubectl get pods -A -o wide || true
+          kubectl get resourcequota,networkpolicy,limitrange -A || true
+          kubectl -n capsule-system logs deploy/capsule-controller-manager --tail=100 || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -60 || true

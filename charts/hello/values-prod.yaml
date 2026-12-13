@@ -1,0 +1,9 @@
+environment: prod
+# Two copies, so one can restart without downtime.
+replicas: 2
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

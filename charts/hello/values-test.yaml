@@ -1,0 +1,2 @@
+environment: test
+replicas: 1

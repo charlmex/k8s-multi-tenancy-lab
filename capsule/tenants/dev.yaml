@@ -6,7 +6,6 @@ spec:
   owners:
     - kind: Group
       name: app-team
-
   namespaceOptions:
     # How many namespaces the tenant owners may create.
     quota: 5

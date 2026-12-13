@@ -1,0 +1,11 @@
+# Defaults. Each environment overrides only what differs, in
+# values-dev.yaml, values-test.yaml and values-prod.yaml.
+environment: unknown
+replicas: 1
+image: registry.k8s.io/e2e-test-images/agnhost:2.53
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 64Mi

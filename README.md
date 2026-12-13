@@ -1,115 +1,89 @@
 # k8s-multi-tenancy-lab
 
-[![isolation](https://github.com/charlmex/k8s-multi-tenancy-lab/actions/workflows/isolation.yaml/badge.svg)](https://github.com/charlmex/k8s-multi-tenancy-lab/actions/workflows/isolation.yaml)
+[![tutorial](https://github.com/charlmex/k8s-multi-tenancy-lab/actions/workflows/tutorial.yaml/badge.svg)](https://github.com/charlmex/k8s-multi-tenancy-lab/actions/workflows/tutorial.yaml)
 
-**Can dev, test and prod share one Kubernetes cluster? What does Capsule isolate, what doesn't it, and where does vcluster fill the gap?**
+**A step-by-step tutorial: run dev, test and prod on one Kubernetes cluster with Capsule tenants, deploy to them as different team members, and find out what a tenant can't isolate and how vcluster fills the gap.**
 
-This lab answers that with a kind cluster and a set of checks that run in CI on every change. Each check is a claim about isolation, and CI fails if the claim stops being true.
-
-It backs [ADR-0009](https://github.com/charlmex/platform-engineering-handbook/blob/main/docs/architecture/decisions/0009-one-shared-cluster-per-network-with-capsule-tenants.md) in the [Platform Engineering Handbook](https://github.com/charlmex/platform-engineering-handbook), which explains the reasoning.
-
-## The question
-
-Picture a platform with dev, test and prod as separate clusters, in two separate networks. That's six clusters to upgrade, patch and watch. A common way to cut that is one big cluster per network, with [Capsule](https://projectcapsule.dev) tenants for dev, test and prod.
-
-That cuts the work. But a dev cluster is often also the place to try a new operator, a CRD or an upgrade without fear of breaking anything. On a shared cluster, is a Capsule tenant still that place?
-
-## What the lab builds
-
-```mermaid
-flowchart TB
-  subgraph cluster["One kind cluster (the 'big cluster' in one network)"]
-    direction TB
-    subgraph np["node pool: nonprod"]
-      subgraph dev["Capsule tenant: dev (owner: app-team)"]
-        devapps["dev-apps"]
-        subgraph expa["dev-exp-a"]
-          vca["vcluster exp-a<br/>own API server, own CRDs"]
-        end
-        subgraph expb["dev-exp-b"]
-          vcb["vcluster exp-b"]
-        end
-      end
-      subgraph test["Capsule tenant: test (owner: app-team)"]
-        testapps["test-apps"]
-      end
-    end
-    subgraph pp["node pool: prod"]
-      subgraph prod["Capsule tenant: prod (owner: release-managers, app-team read-only)"]
-        prodapps["prod-apps"]
-      end
-    end
-    shared["Shared by everything: CRDs, admission webhooks, CNI, Kubernetes version, API server"]
-  end
-```
-
-| Piece | Where |
-|---|---|
-| kind cluster: control plane plus a `prod` and a `nonprod` node pool | [`kind/cluster.yaml`](kind/cluster.yaml) |
-| Capsule, with tenant name prefixes enforced | [`capsule/values.yaml`](capsule/values.yaml) |
-| Tenants `dev`, `test`, `prod`: owners, namespace quota, node pool, resource quota, default limits, network policy | [`capsule/tenants/`](capsule/tenants/) |
-| Two vclusters inside the dev tenant | [`vcluster/vcluster.yaml`](vcluster/vcluster.yaml) |
-| A stand-in "operator" (a CRD) and a broken admission webhook | [`manifests/`](manifests/) |
-| The checks | [`tests/`](tests/) |
-
-Two people use it. `alice` is a developer: owner of the dev and test tenants and read-only in prod. `rita` is a release manager and owns prod. The tests impersonate them with `kubectl --as`, the way an SSO group would reach the cluster.
-
-## What CI proves
-
-### 1. Capsule does tenant isolation well ([`01-capsule-tenants.sh`](tests/01-capsule-tenants.sh))
-
-- Developers create their own namespaces, but only in their own tenant, only with the tenant prefix (`dev-*`), and only up to the tenant's namespace quota.
-- RBAC follows the tenant: alice can deploy to dev, read prod and not change it. rita has nothing in dev.
-- Every pod in dev and test lands on the `nonprod` pool, and every pod in prod on the `prod` pool. A tenant can't opt out.
-- Traffic between tenants is dropped: test can't reach dev, dev can't reach prod.
-- A pod asking for more memory than the whole tenant's budget is rejected.
-
-### 2. Capsule can't contain anything cluster-scoped ([`02-shared-cluster-limits.sh`](tests/02-shared-cluster-limits.sh))
-
-These checks pass when the weakness shows up.
-
-- A developer can't install a CRD or a webhook, so "trying an operator in dev" needs an admin.
-- When an admin installs a CRD for a dev experiment, prod gets it too.
-- A broken, fail-closed admission webhook from a dev experiment blocks deploys in prod until someone removes it.
-
-### 3. vcluster gives experiments their own control plane ([`03-vcluster.sh`](tests/03-vcluster.sh))
-
-Two virtual clusters, `exp-a` and `exp-b`, run inside the dev tenant.
-
-- A CRD installed in exp-a exists only in exp-a. The host cluster and exp-b never see it.
-- The same broken webhook, installed in exp-a, only breaks exp-a. exp-b, dev and prod keep working.
-- The experiment is still inside the dev tenant: its pods run on the nonprod pool, count against dev's quota, and can't reach prod.
-
-The job summary of each CI run has the full table of results.
-
-## What vcluster does not isolate
-
-vcluster virtualises the control plane, not the nodes. Its pods run on the host's nodes, with the host's CNI, CSI, kernel and container runtime. So it does not give you a place to test:
-
-- a CNI, CSI driver or ingress controller that runs on the nodes,
-- a host Kubernetes upgrade or a node OS change,
-- anything that needs a privileged DaemonSet.
-
-Those still need a small sandbox cluster built the same way as the real one. The ADR covers that.
-
-## Run it locally
-
-You need Docker, [kind](https://kind.sigs.k8s.io), kubectl and Helm 3.8 or later. It runs three kind nodes and two vclusters, so give Docker a few GB of memory.
-
-```bash
-make up     # kind cluster, Capsule, tenants
-make test   # every check, including the two vclusters
-make down
-```
-
-Versions are pinned in [`scripts/versions.env`](scripts/versions.env).
-
-Notes:
-
-- kind's default CNI (kindnet) enforces NetworkPolicy since kind v0.24, so no extra CNI is needed.
-- The API server enables the `PodNodeSelector` admission plugin. Capsule writes a tenant's node selector as a namespace annotation, and only that plugin turns it into a pod node selector.
-- The tenant spec uses Capsule's `resourceQuotas`, `limitRanges` and `networkPolicies` fields. Capsule 0.15 marks them as deprecated in favour of its newer rules and replications, but they still work and are the easiest to read. Moving to the new API is a follow-up.
+You type every command yourself and see why it's there. Nothing is hidden in a setup script. Every chapter ends with a "check your work" step that shows what you should see.
 
 ## Motivation
 
 A common way to cut cluster sprawl is to run one large cluster and create dev, test and prod as tenants instead of separate clusters. That saves a lot of maintenance, but separate dev clusters were also a safe place to try out new tools, operators and upgrades. This lab tests that trade-off on kind. It shows what Capsule tenants really isolate, what still leaks through cluster-wide resources like CRDs and webhooks, and how vcluster gives experiments a safe place inside a shared cluster.
+
+## What you'll build
+
+```mermaid
+flowchart TB
+  subgraph cluster["One kind cluster"]
+    direction TB
+    subgraph np["node pool: nonprod"]
+      subgraph dev["tenant dev (owner: alice's team)"]
+        devapps["dev-apps<br/>echo, hello chart"]
+        expa["dev-exp-a<br/>virtual cluster"]
+        expb["dev-exp-b<br/>virtual cluster"]
+      end
+      subgraph test["tenant test (owner: alice's team)"]
+        testapps["test-apps<br/>echo, hello chart"]
+      end
+    end
+    subgraph pp["node pool: prod"]
+      subgraph prod["tenant prod (owner: rita, alice read-only)"]
+        prodapps["prod-apps<br/>echo, hello chart"]
+      end
+    end
+  end
+```
+
+Two people use the cluster: **alice**, a developer who owns dev and test, and **rita**, a release manager who owns prod. You create both, and then work as each of them.
+
+## Who it's for
+
+You know what a pod, a deployment and a namespace are, and you've used `kubectl` and a little Helm. You don't need to know Capsule or vcluster. If you've wondered how several teams or environments can safely share one cluster, this is for you.
+
+It takes about an hour and a half, and needs a Linux machine or WSL2 with about 8 GB of free memory.
+
+## Chapters
+
+| | Chapter | You'll learn |
+|---|---|---|
+| 0 | [Prerequisites](tutorial/00-prerequisites.md) | Tools, memory, and two WSL2 settings that save you an afternoon |
+| 1 | [Create the cluster](tutorial/01-create-the-cluster.md) | A kind cluster with a prod and a nonprod node pool, and the admission plugin that pins pods to a pool |
+| 2 | [Install Capsule](tutorial/02-install-capsule.md) | What a tenant is, and how Capsule enforces it |
+| 3 | [Create the tenants](tutorial/03-create-the-tenants.md) | dev, test and prod, line by line: owners, namespace quota, node pool, resource quota, default limits, network policy |
+| 4 | [Add users and namespaces](tutorial/04-users-and-namespaces.md) | Users from client certificates, kubectl contexts, and teams creating their own namespaces (and being stopped) |
+| 5 | [Deploy applications](tutorial/05-deploy-applications.md) | Deploying with kubectl, then one Helm chart with `values-dev`, `values-test` and `values-prod` |
+| 6 | [Quotas and network policies](tutorial/06-quotas-and-network-policies.md) | A tenant-wide budget, and traffic allowed inside a tenant but not between them |
+| 7 | [What a tenant can't isolate](tutorial/07-what-a-tenant-cannot-isolate.md) | A CRD and a broken webhook from a dev experiment reaching prod |
+| 8 | [Experiments in a virtual cluster](tutorial/08-experiments-in-a-virtual-cluster.md) | vcluster inside the dev tenant: its own CRDs and webhooks, the tenant's rules still applied |
+| 9 | [Clean up and going further](tutorial/09-clean-up-and-going-further.md) | Tearing down, and ideas to take it further |
+
+[Start with chapter 0 →](tutorial/00-prerequisites.md)
+
+## The tutorial is tested
+
+CI runs every command from chapters 1 to 8, exactly as written, on a fresh cluster on every change, and checks the results each chapter says you should see. If a chapter stops working, the badge at the top turns red.
+
+You can use the same thing as a shortcut, or to check your own work:
+
+```bash
+make tutorial   # run every chapter's commands in order
+make verify     # check the end state
+make down       # delete the cluster and the tutorial's users
+```
+
+## Repository layout
+
+| Path | What's in it |
+|---|---|
+| [`tutorial/`](tutorial/) | The chapters |
+| [`kind/cluster.yaml`](kind/cluster.yaml) | The cluster: control plane and two node pools |
+| [`capsule/`](capsule/) | Capsule's Helm values and the three tenants |
+| [`apps/echo.yaml`](apps/echo.yaml) | A small server and client for chapters 5 and 6 |
+| [`charts/hello/`](charts/hello/) | The sample Helm chart with a values file per environment |
+| [`manifests/`](manifests/) | A sample CRD and a broken webhook for chapters 7 and 8 |
+| [`virtual-clusters/values.yaml`](virtual-clusters/values.yaml) | Helm values for the virtual clusters |
+| [`scripts/run-tutorial.sh`](scripts/run-tutorial.sh), [`tests/verify.sh`](tests/verify.sh) | What `make tutorial` and `make verify` run |
+
+## Related
+
+[ADR-0009 in the Platform Engineering Handbook](https://github.com/charlmex/platform-engineering-handbook/blob/main/docs/architecture/decisions/0009-one-shared-cluster-per-network-with-capsule-tenants.md) explains the reasoning behind this setup: when one shared cluster with tenants is a good idea, and what it needs around it.

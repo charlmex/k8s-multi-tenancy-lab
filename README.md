@@ -109,3 +109,7 @@ Notes:
 - kind's default CNI (kindnet) enforces NetworkPolicy since kind v0.24, so no extra CNI is needed.
 - The API server enables the `PodNodeSelector` admission plugin. Capsule writes a tenant's node selector as a namespace annotation, and only that plugin turns it into a pod node selector.
 - The tenant spec uses Capsule's `resourceQuotas`, `limitRanges` and `networkPolicies` fields. Capsule 0.15 marks them as deprecated in favour of its newer rules and replications, but they still work and are the easiest to read. Moving to the new API is a follow-up.
+
+## Motivation
+
+A common way to cut cluster sprawl is to run one large cluster and create dev, test and prod as tenants instead of separate clusters. That saves a lot of maintenance, but separate dev clusters were also a safe place to try out new tools, operators and upgrades. This lab tests that trade-off on kind. It shows what Capsule tenants really isolate, what still leaks through cluster-wide resources like CRDs and webhooks, and how vcluster gives experiments a safe place inside a shared cluster.

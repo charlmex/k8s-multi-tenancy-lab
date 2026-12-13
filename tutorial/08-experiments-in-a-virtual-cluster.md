@@ -1,6 +1,6 @@
 # 8. Experiments in a virtual cluster
 
-[← 7. What a tenant can't isolate](07-what-a-tenant-cannot-isolate.md) · [Next: 9. Clean up and going further →](09-clean-up-and-going-further.md)
+[← 7. What a tenant can't isolate](07-what-a-tenant-cannot-isolate.md) · [Next: 9. Log in with Keycloak and LDAP →](09-log-in-with-keycloak-and-ldap.md)
 
 ## What vcluster is
 
@@ -232,4 +232,4 @@ A virtual cluster has its own control plane, but it shares the host's nodes. Tha
 
 Those still need a real cluster to try them on: a small sandbox built the same way as the shared one.
 
-[← 7. What a tenant can't isolate](07-what-a-tenant-cannot-isolate.md) · [Next: 9. Clean up and going further →](09-clean-up-and-going-further.md)
+[← 7. What a tenant can't isolate](07-what-a-tenant-cannot-isolate.md) · [Next: 9. Log in with Keycloak and LDAP →](09-log-in-with-keycloak-and-ldap.md)

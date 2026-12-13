@@ -1,0 +1,9 @@
+# Added in chapter 9, on top of values.yaml. Helm replaces lists instead of
+# merging them, so this repeats the certificate users' group.
+manager:
+  options:
+    users:
+      - kind: Group
+        name: projectcapsule.dev   # alice and rita (certificates)
+      - kind: Group
+        name: oidc:k8s-users       # everyone in LDAP's k8s-users group

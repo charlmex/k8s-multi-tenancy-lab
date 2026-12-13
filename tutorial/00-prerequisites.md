@@ -59,11 +59,13 @@ kind, kubectl and Helm:
 
 <!-- ci: skip -->
 ```bash
+cd /tmp
 curl -Lo kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
 sudo install kind /usr/local/bin/ && rm kind
 
 curl -LO "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
 sudo install kubectl /usr/local/bin/ && rm kubectl
+cd -
 
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 ```

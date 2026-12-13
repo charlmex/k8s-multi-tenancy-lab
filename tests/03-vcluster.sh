@@ -15,11 +15,18 @@ for vc in exp-a exp-b; do
     -n "dev-$vc" -f "$ROOT/vcluster/vcluster.yaml" >/dev/null &
 done
 wait
+# Without persistence the control plane is a Deployment, with it a
+# StatefulSet. Wait for whichever exists, then for its kubeconfig Secret.
 for vc in exp-a exp-b; do
-  if ! kubectl -n "dev-$vc" rollout status statefulset/"$vc" --timeout=300s; then
+  kind=deployment
+  kubectl -n "dev-$vc" get statefulset "$vc" >/dev/null 2>&1 && kind=statefulset
+  if ! kubectl -n "dev-$vc" rollout status "$kind/$vc" --timeout=300s; then
     kubectl -n "dev-$vc" describe pods | tail -40
     kubectl -n "dev-$vc" get events --sort-by=.lastTimestamp | tail -20
   fi
+  for _ in $(seq 1 60); do
+    kubectl -n "dev-$vc" get secret "vc-$vc" >/dev/null 2>&1 && break; sleep 2
+  done
 done
 
 # Background port-forwards give each virtual API server a local address.
@@ -33,9 +40,11 @@ PF_PIDS=()
 trap 'kill "${PF_PIDS[@]}" 2>/dev/null' EXIT
 start_pf exp-a 11443
 start_pf exp-b 12443
-sleep 3
 va() { kubectl --kubeconfig "$ROOT/.kubeconfig-exp-a" "$@"; }
 vb() { kubectl --kubeconfig "$ROOT/.kubeconfig-exp-b" "$@"; }
+for _ in $(seq 1 30); do
+  va get --raw /readyz >/dev/null 2>&1 && vb get --raw /readyz >/dev/null 2>&1 && break; sleep 2
+done
 
 expect_ok "$S" "exp-a answers as its own API server" va get namespaces
 expect_ok "$S" "exp-b answers as its own API server" vb get namespaces
@@ -70,7 +79,7 @@ expect_eq "$S" "exp-a's pods are pinned to the nonprod pool by the dev tenant" n
 expect_ok "$S" "the dev tenant's quota is applied to dev-exp-a" \
   bash -c "kubectl -n dev-exp-a get resourcequota -o name | grep -q ."
 PROD_IP=$(kubectl -n prod-apps get svc echo -o jsonpath='{.spec.clusterIP}')
-expect_denied "$S" "an experiment can't reach prod (tenant network policy)" 'timeout|timed out|refused|unreachable' \
-  va -n default exec client -- /agnhost connect "$PROD_IP:8080" --timeout=3s
+expect_blocked "$S" "an experiment can't reach prod (tenant network policy)" default client "$PROD_IP:8080" \
+  --kubeconfig "$ROOT/.kubeconfig-exp-a"
 
 summary

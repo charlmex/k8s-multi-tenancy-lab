@@ -84,10 +84,32 @@ pod_pool() { # namespace pod [kubectl args...]
   kubectl get node "$node" -o jsonpath='{.metadata.labels.pool}'
 }
 
-# TCP connect from a client pod to host:port, 3 second timeout.
+# TCP connect from a client pod to host:port, 3 second timeout. Retries a
+# few times, because a new network policy or pod takes a moment to be
+# programmed on the node.
 can_connect() { # namespace pod target [kubectl args...]
   local ns=$1 pod=$2 target=$3; shift 3
-  kubectl "$@" -n "$ns" exec "$pod" -- /agnhost connect "$target" --timeout=3s
+  local out
+  for _ in 1 2 3 4 5; do
+    out=$(kubectl "$@" -n "$ns" exec "$pod" -- /agnhost connect "$target" --timeout=3s 2>&1) && return 0
+    sleep 3
+  done
+  echo "$out"
+  return 1
+}
+
+# Passes only if agnhost itself reports the connection as blocked, so a
+# broken kubectl or port-forward can't pass as "blocked".
+expect_blocked() { # suite description namespace pod target [kubectl args...]
+  local suite=$1 desc=$2 ns=$3 pod=$4 target=$5; shift 5
+  local out
+  if out=$(kubectl "$@" -n "$ns" exec "$pod" -- /agnhost connect "$target" --timeout=3s 2>&1); then
+    record fail "$suite" "$desc" "expected the connection to be blocked, but it connected"
+  elif echo "$out" | grep -Eq '^(TIMEOUT|REFUSED)'; then
+    record pass "$suite" "$desc"
+  else
+    record fail "$suite" "$desc" "failed, but not because of the network: $out"
+  fi
 }
 
 summary() {

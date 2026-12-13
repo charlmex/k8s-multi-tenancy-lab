@@ -16,8 +16,9 @@ expect_eq "$S" "alice can't install an admission webhook" no \
 # So an admin installs it "for dev". The CRD is cluster-scoped: prod gets it too.
 kubectl apply -f "$ROOT/manifests/widget-crd.yaml" >/dev/null
 kubectl wait crd/widgets.lab.example.com --for=condition=Established --timeout=60s >/dev/null
-expect_ok "$S" "a CRD installed for a dev experiment is also served in prod-apps" \
-  kubectl "${RITA[@]}" -n prod-apps get widgets.lab.example.com
+# Discovery is open to every authenticated user, so prod sees the new API.
+expect_ok "$S" "a CRD installed for a dev experiment is also served to prod users" \
+  kubectl "${RITA[@]}" get --raw /apis/lab.example.com/v1
 
 # A broken webhook from a dev experiment blocks prod deploys.
 expect_ok "$S" "before: rita can create a ConfigMap in prod-apps" \

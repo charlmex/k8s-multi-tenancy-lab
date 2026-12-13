@@ -98,7 +98,7 @@ kubectl --context alice create namespace prod-sneaky
 ```
 
 ```console
-Error from server (Forbidden): admission webhook "namespaces.projectcapsule.dev" denied the request: The Namespace prefix used doesn't match any available Tenant
+Error from server (Forbidden): admission webhook "namespaces.validating.projectcapsule.dev" denied the request: The Namespace prefix used doesn't match any available Tenant
 ```
 
 rita can't create one in dev. She only owns `prod`, so her namespaces must start with `prod-`:
@@ -109,7 +109,7 @@ kubectl --context rita create namespace dev-sneaky
 ```
 
 ```console
-Error from server (Forbidden): admission webhook "namespaces.projectcapsule.dev" denied the request: The Namespace name must start with 'prod-' when ForceTenantPrefix is enabled in the Tenant.
+Error from server (Forbidden): admission webhook "namespaces.validating.projectcapsule.dev" denied the request: The Namespace name must start with 'prod-' when ForceTenantPrefix is enabled in the Tenant.
 ```
 
 ## What Capsule did to each namespace
@@ -158,8 +158,8 @@ NAME                                            POD-SELECTOR   AGE
 networkpolicy.networking.k8s.io/capsule-dev-0   <none>         30s
 
 NAME                                                      ROLE                                    AGE
-rolebinding.rbac.authorization.k8s.io/capsule-dev-0-admin   ClusterRole/admin                       30s
-...
+rolebinding.rbac.authorization.k8s.io/capsule:managed:cda0137c0cb8bb8e   ClusterRole/capsule-namespace-deleter   30s
+rolebinding.rbac.authorization.k8s.io/capsule:managed:f768999ddef461e6   ClusterRole/admin                       30s
 ```
 
 Nobody wrote these into `dev-apps`. A new dev namespace gets them too, and if someone deletes one, Capsule puts it back.
@@ -187,14 +187,16 @@ kubectl --context alice create namespace test-four
 ```
 
 ```console
-Error from server (Forbidden): admission webhook "namespaces.projectcapsule.dev" denied the request: Cannot exceed Namespace quota: please, reach out to the system administrators
+Error from server (Forbidden): admission webhook "namespaces.validating.projectcapsule.dev" denied the request: Cannot exceed Namespace quota: please, reach out to the system administrators
 ```
 
 Owners can delete their own namespaces, which frees the quota again:
 
 ```bash
-kubectl --context alice delete namespace test-two test-three
+kubectl --context alice delete namespace test-two test-three --wait=false
 ```
+
+`--wait=false` matters here. By default kubectl waits for the namespaces to disappear by watching the list of all namespaces, and alice isn't allowed to list them (you'll see why below). Without the flag, the command hangs.
 
 ## What each person can do
 

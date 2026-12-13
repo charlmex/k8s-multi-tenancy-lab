@@ -80,13 +80,15 @@ docker exec openldap ldapsearch -x -LLL -H ldap://localhost -b ou=groups,dc=lab,
 ```
 
 ```console
+dn: ou=groups,dc=lab,dc=local
+
+dn: cn=team-app,ou=groups,dc=lab,dc=local
+member: uid=dana,ou=people,dc=lab,dc=local
+
 dn: cn=k8s-users,ou=groups,dc=lab,dc=local
 member: uid=dana,ou=people,dc=lab,dc=local
 member: uid=sam,ou=people,dc=lab,dc=local
 member: uid=lee,ou=people,dc=lab,dc=local
-
-dn: cn=team-app,ou=groups,dc=lab,dc=local
-member: uid=dana,ou=people,dc=lab,dc=local
 
 dn: cn=release-managers,ou=groups,dc=lab,dc=local
 member: uid=sam,ou=people,dc=lab,dc=local
@@ -512,9 +514,10 @@ kubectl --context dana auth whoami
 ```
 
 ```console
-ATTRIBUTE   VALUE
-Username    oidc:dana
-Groups      [oidc:k8s-users oidc:team-app system:authenticated]
+ATTRIBUTE                                           VALUE
+Username                                            oidc:dana
+Groups                                              [oidc:k8s-users oidc:team-app system:authenticated]
+Extra: authentication.kubernetes.io/credential-id   [JTI=e45d5e42-cb2e-cd44-6d90-5e7d2b516c53]
 ```
 
 The groups come from LDAP, through Keycloak, with the prefix from the AuthenticationConfiguration. Kubernetes has no record of dana anywhere, yet she can work in dev:
@@ -588,6 +591,13 @@ login_as lee
 <!-- ci: expect-output oidc:team-app -->
 ```bash
 kubectl --context lee auth whoami
+```
+
+```console
+ATTRIBUTE                                           VALUE
+Username                                            oidc:lee
+Groups                                              [oidc:k8s-users oidc:team-app system:authenticated]
+...
 ```
 
 <!-- ci: expect-output ^yes -->

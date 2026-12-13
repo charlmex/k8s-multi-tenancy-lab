@@ -10,9 +10,9 @@ It backs [ADR-0009](https://github.com/charlmex/platform-engineering-handbook/bl
 
 ## The question
 
-Running dev, test and prod as separate clusters, in two networks, means six clusters to upgrade, patch and watch. The proposal is one big cluster per network, with [Capsule](https://projectcapsule.dev) tenants for dev, test and prod.
+Picture a platform with dev, test and prod as separate clusters, in two separate networks. That's six clusters to upgrade, patch and watch. A common way to cut that is one big cluster per network, with [Capsule](https://projectcapsule.dev) tenants for dev, test and prod.
 
-That cuts the work. But a dev cluster was also the place to try a new operator, a CRD or an upgrade without fear of breaking anything. On a shared cluster, is a Capsule tenant still that place?
+That cuts the work. But a dev cluster is often also the place to try a new operator, a CRD or an upgrade without fear of breaking anything. On a shared cluster, is a Capsule tenant still that place?
 
 ## What the lab builds
 

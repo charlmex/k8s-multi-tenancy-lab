@@ -88,10 +88,10 @@ va get namespaces
 
 ```console
 NAME              STATUS   AGE
-default           Active   1m
-kube-node-lease   Active   1m
-kube-public       Active   1m
-kube-system       Active   1m
+default           Active   17s
+kube-node-lease   Active   17s
+kube-public       Active   17s
+kube-system       Active   17s
 ```
 
 There's no `dev-apps`, no `prod-apps` and no Capsule in here. This is alice's experiment's own API.
@@ -113,7 +113,7 @@ va get widgets
 
 ```console
 NAME    AGE
-first   2s
+first   0s
 ```
 
 The host cluster doesn't have it:
@@ -121,6 +121,10 @@ The host cluster doesn't have it:
 <!-- ci: expect-fail not ?found -->
 ```bash
 kubectl get crd widgets.lab.example.com
+```
+
+```console
+Error from server (NotFound): customresourcedefinitions.apiextensions.k8s.io "widgets.lab.example.com" not found
 ```
 
 And neither does the other experiment:
@@ -163,7 +167,7 @@ va -n default apply -f apps/echo.yaml
 va -n default wait pod --all --for=condition=Ready --timeout=180s
 ```
 
-On the host, those pods show up in `dev-exp-a`, renamed by the syncer:
+On the host, those pods show up in `dev-exp-a`, renamed by the syncer to `<name>-x-<virtual namespace>-x-<virtual cluster>`. `exp-a-...` is the virtual cluster's own control plane:
 
 <!-- ci: expect-output client-x-default-x-exp-a -->
 ```bash
@@ -171,11 +175,11 @@ kubectl -n dev-exp-a get pods
 ```
 
 ```console
-NAME                                 READY   STATUS    RESTARTS   AGE
-client-x-default-x-exp-a             1/1     Running   0          20s
-coredns-...-x-kube-system-x-exp-a    1/1     Running   0          2m
-echo-x-default-x-exp-a               1/1     Running   0          20s
-exp-a-...                            1/1     Running   0          2m
+NAME                                            READY   STATUS    RESTARTS   AGE
+client-x-default-x-exp-a                        1/1     Running   0          10s
+coredns-df8c87f55-j6zpg-x-kube-system-x-exp-a   1/1     Running   0          22s
+echo-x-default-x-exp-a                          1/1     Running   0          11s
+exp-a-687b7dc855-ch75l                          1/1     Running   0          58s
 ```
 
 They got the dev tenant's node selector, so they run on the nonprod pool:
@@ -192,6 +196,13 @@ They count against the dev tenant's quota:
 kubectl -n dev-exp-a get resourcequota
 ```
 
+```console
+NAME            REQUEST                                                               LIMIT   AGE
+capsule-dev-0   pods: 4/35, requests.cpu: 240m/3750m, requests.memory: 384Mi/5744Mi           63s
+```
+
+The limits are lower than dev's totals because this is the share left after what `dev-apps` already uses. It's one budget for the whole tenant.
+
 And the dev network policy keeps them away from prod. The virtual cluster can't resolve `echo.prod-apps` (that namespace doesn't exist in it), so use the prod service's IP:
 
 <!-- ci: expect-fail ^(TIMEOUT|REFUSED) -->
@@ -200,10 +211,15 @@ PROD_IP=$(kubectl -n prod-apps get svc echo -o jsonpath='{.spec.clusterIP}')
 va -n default exec client -- /agnhost connect "$PROD_IP:8080" --timeout=3s
 ```
 
+```console
+TIMEOUT
+command terminated with exit code 1
+```
+
 Stop the port-forwards:
 
 ```bash
-kill $PF_A $PF_B
+kill $PF_A $PF_B 2>/dev/null || true
 ```
 
 ## What vcluster doesn't isolate

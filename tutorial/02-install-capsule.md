@@ -58,15 +58,25 @@ kubectl -n capsule-system get pods
 ```
 
 ```console
-NAME                                          READY   STATUS    RESTARTS   AGE
-capsule-controller-manager-6d9f8b7c9d-x2k4p   1/1     Running   0          45s
+NAME                                          READY   STATUS      RESTARTS   AGE
+capsule-controller-manager-7d56647f5d-25bdh   1/1     Running     0          16s
+capsule-crds-lz5pw                            0/1     Completed   0          21s
 ```
 
-Capsule added its own resource types (CRDs). `Tenant` is the one you'll use:
+The `capsule-crds` pod is a one-off job that installed Capsule's resource types. `Completed` is what you want.
+
+Capsule added its own resource types (CRDs). There are a dozen. `Tenant` is the one you'll use:
 
 <!-- ci: expect-output tenants -->
 ```bash
 kubectl api-resources --api-group=capsule.clastix.io
+```
+
+```console
+NAME                    SHORTNAMES        APIVERSION                   NAMESPACED   KIND
+capsuleconfigurations                     capsule.clastix.io/v1beta2   false        CapsuleConfiguration
+...
+tenants                 tnt               capsule.clastix.io/v1beta2   false        Tenant
 ```
 
 And it registered its webhooks. These now sit in front of every namespace request in the cluster:
@@ -75,4 +85,10 @@ And it registered its webhooks. These now sit in front of every namespace reques
 kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations | grep capsule
 ```
 
+```console
+validatingwebhookconfiguration.admissionregistration.k8s.io/capsule-dynamic-webhook   23         10s
+mutatingwebhookconfiguration.admissionregistration.k8s.io/capsule-dynamic-webhook   12         10s
+```
+
+The second column is the number of webhooks in each: Capsule checks 23 kinds of request and changes 12.
 [← 1. Create the cluster](01-create-the-cluster.md) · [Next: 3. Create the tenants →](03-create-the-tenants.md)

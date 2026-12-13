@@ -64,9 +64,9 @@ kubectl get nodes -L pool
 
 ```console
 NAME                        STATUS   ROLES           AGE   VERSION   POOL
-tenancy-lab-control-plane   Ready    control-plane   60s   v1.37.0
-tenancy-lab-worker          Ready    <none>          40s   v1.37.0   prod
-tenancy-lab-worker2         Ready    <none>          40s   v1.37.0   nonprod
+tenancy-lab-control-plane   Ready    control-plane   30s   v1.37.0
+tenancy-lab-worker          Ready    <none>          15s   v1.37.0   prod
+tenancy-lab-worker2         Ready    <none>          15s   v1.37.0   nonprod
 ```
 
 Which worker gets which label can differ on your machine. What matters is that you have one `prod` and one `nonprod` node.
@@ -79,6 +79,11 @@ kubectl -n kube-system get pod -l component=kube-apiserver \
   -o jsonpath='{.items[0].spec.containers[0].command}' | tr ',' '\n' | grep -A1 admission
 ```
 
-You should see `PodNodeSelector` in the list.
+```console
+"--enable-admission-plugins=NodeRestriction
+PodNodeSelector"]
+```
+
+`PodNodeSelector` is in the list.
 
 [← 0. Prerequisites](00-prerequisites.md) · [Next: 2. Install Capsule →](02-install-capsule.md)

@@ -15,7 +15,7 @@ kubectl --context alice -n dev-apps run greedy --image=registry.k8s.io/pause:3.1
 ```
 
 ```console
-Error from server (Forbidden): pods "greedy" is forbidden: exceeded quota: capsule-dev-0, requested: requests.memory=8Gi, used: requests.memory=..., limited: requests.memory=6Gi
+Error from server (Forbidden): pods "greedy" is forbidden: exceeded quota: capsule-dev-0, requested: requests.memory=8Gi, used: requests.memory=80Mi, limited: requests.memory=6Gi
 ```
 
 The pod is refused when it's created, not left pending. This is what keeps a dev load test from eating the resources prod needs.

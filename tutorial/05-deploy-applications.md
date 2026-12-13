@@ -130,6 +130,12 @@ helm --kube-context alice upgrade --install hello charts/hello \
   -n prod-apps -f charts/hello/values-prod.yaml
 ```
 
+```console
+Error: query: failed to query with labels: secrets is forbidden: User "alice" cannot list resource "secrets" in API group "" in the namespace "prod-apps"
+```
+
+It fails even earlier than you might expect. Helm stores each release in a Secret in the namespace, and the `view` role alice has in prod doesn't include Secrets, so Helm can't even look up the release.
+
 ### Check your work: call the app
 
 Forward a local port to the dev service and call it. `port-forward` runs in the background (`&`), and `$!` keeps its process ID so you can stop it afterwards:
@@ -163,12 +169,25 @@ Prod runs two replicas, both on the prod node:
 kubectl --context rita -n prod-apps get pods -l app=hello -o wide
 ```
 
+```console
+NAME                     READY   STATUS    RESTARTS   AGE   IP           NODE                 NOMINATED NODE   READINESS GATES
+hello-68f6d846cd-4lgkx   1/1     Running   0          5s    10.244.2.6   tenancy-lab-worker   <none>           <none>
+hello-68f6d846cd-4x677   1/1     Running   0          4s    10.244.2.7   tenancy-lab-worker   <none>           <none>
+```
+
 And the dev tenant's budget now shows what dev uses:
 
 <!-- ci: expect-output requests.memory -->
 ```bash
 kubectl --context alice -n dev-apps get resourcequota
 ```
+
+```console
+NAME            REQUEST                                                      LIMIT   AGE
+capsule-dev-0   pods: 3/40, requests.cpu: 30m/4, requests.memory: 80Mi/6Gi           35s
+```
+
+Three pods (echo, client and hello) use 30m of CPU and 80Mi of memory out of dev's budget. echo and client didn't ask for any resources, so they got the tenant's defaults from the LimitRange.
 
 ## How this maps to GitOps
 

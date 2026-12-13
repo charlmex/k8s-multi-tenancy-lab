@@ -44,6 +44,7 @@ jobs:
           sudo install /tmp/kind /usr/local/bin/
 
       - name: Run every chapter's commands
+        timeout-minutes: 20
         run: make tutorial
 
       - name: Check the end state

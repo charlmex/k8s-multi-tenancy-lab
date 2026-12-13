@@ -68,7 +68,8 @@ kubectl --context alice auth whoami
 ```console
 ATTRIBUTE                                           VALUE
 Username                                            alice
-Groups                                              [projectcapsule.dev app-team system:authenticated]
+Groups                                              [app-team projectcapsule.dev system:authenticated]
+Extra: authentication.kubernetes.io/credential-id   [X509SHA256=e2bfed03...]
 ```
 
 The `.users` folder holds private keys. It's in `.gitignore`, so it can't be committed by accident.
@@ -98,7 +99,7 @@ kubectl --context alice create namespace prod-sneaky
 ```
 
 ```console
-Error from server (Forbidden): admission webhook "namespaces.validating.projectcapsule.dev" denied the request: The Namespace prefix used doesn't match any available Tenant
+Error from server (Forbidden): admission webhook "namespaces.mutating.projectcapsule.dev" denied the request: The Namespace prefix used doesn't match any available Tenant
 ```
 
 rita can't create one in dev. She only owns `prod`, so her namespaces must start with `prod-`:
@@ -109,7 +110,7 @@ kubectl --context rita create namespace dev-sneaky
 ```
 
 ```console
-Error from server (Forbidden): admission webhook "namespaces.validating.projectcapsule.dev" denied the request: The Namespace name must start with 'prod-' when ForceTenantPrefix is enabled in the Tenant.
+Error from server (Forbidden): admission webhook "namespaces.mutating.projectcapsule.dev" denied the request: The Namespace name must start with 'prod-' when ForceTenantPrefix is enabled in the Tenant.
 ```
 
 ## What Capsule did to each namespace
@@ -140,29 +141,33 @@ kubectl get namespace prod-apps \
 pool=prod
 ```
 
-And it filled the namespace with the tenant's quota, limits, network policy and role bindings:
+And it filled the namespace with the tenant's quota, limits, network policy and role bindings. The quota is worked out across the whole tenant, so it can show up a second after the rest. Wait for it:
 
-<!-- ci: expect-output networkpolicy -->
+```bash
+until kubectl -n dev-apps get resourcequota -o name | grep -q .; do sleep 1; done
+```
+
+<!-- ci: expect-output resourcequota/capsule-dev-0 -->
 ```bash
 kubectl -n dev-apps get resourcequota,limitrange,networkpolicy,rolebinding
 ```
 
 ```console
-NAME                                  AGE   REQUEST                                              LIMIT
-resourcequota/capsule-dev-0           30s   pods: 0/40, requests.cpu: 0/4, requests.memory: 0/6Gi
+NAME                          REQUEST                                          LIMIT   AGE
+resourcequota/capsule-dev-0   pods: 0/40, requests.cpu: 0/4, requests.memory: 0/6Gi           5s
 
 NAME                       CREATED AT
-limitrange/capsule-dev-0   2026-12-13T12:00:00Z
+limitrange/capsule-dev-0   2026-12-13T13:13:25Z
 
 NAME                                            POD-SELECTOR   AGE
-networkpolicy.networking.k8s.io/capsule-dev-0   <none>         30s
+networkpolicy.networking.k8s.io/capsule-dev-0   <none>         5s
 
-NAME                                                      ROLE                                    AGE
-rolebinding.rbac.authorization.k8s.io/capsule:managed:cda0137c0cb8bb8e   ClusterRole/capsule-namespace-deleter   30s
-rolebinding.rbac.authorization.k8s.io/capsule:managed:f768999ddef461e6   ClusterRole/admin                       30s
+NAME                                                                     ROLE                                    AGE
+rolebinding.rbac.authorization.k8s.io/capsule:managed:cda0137c0cb8bb8e   ClusterRole/capsule-namespace-deleter   5s
+rolebinding.rbac.authorization.k8s.io/capsule:managed:f768999ddef461e6   ClusterRole/admin                       5s
 ```
 
-Nobody wrote these into `dev-apps`. A new dev namespace gets them too, and if someone deletes one, Capsule puts it back.
+The `admin` binding is what lets alice deploy here, and `capsule-namespace-deleter` lets her delete the namespace. Nobody wrote these into `dev-apps`. A new dev namespace gets them too, and if someone deletes one, Capsule puts it back.
 
 ## The namespace quota
 
@@ -239,6 +244,10 @@ And neither of them can list all namespaces. That's a cluster-wide read, and ten
 <!-- ci: expect-fail forbidden -->
 ```bash
 kubectl --context alice get namespaces
+```
+
+```console
+Error from server (Forbidden): namespaces is forbidden: User "alice" cannot list resource "namespaces" in API group "" at the cluster scope
 ```
 
 If your teams need to list "their" namespaces, Capsule has an optional [capsule-proxy](https://projectcapsule.dev/docs/proxy/) that filters cluster-wide lists down to what the user owns.

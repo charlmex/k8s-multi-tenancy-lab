@@ -121,12 +121,15 @@ done
 ```
 
 ```console
+Warning: The field `resourceQuotas` is deprecated and will be removed in a future release. Please migrate to rules quotas. ...
+Warning: The field `limitRanges` is deprecated and will be removed in a future release. Please migrate to TenantReplications. ...
 tenant.capsule.clastix.io/dev created
+Warning: The field `networkPolicies` is deprecated and will be removed in a future release. Please migrate to TenantReplications. ...
 tenant.capsule.clastix.io/prod created
 tenant.capsule.clastix.io/test created
 ```
 
-You'll also see warnings that `resourceQuotas`, `limitRanges` and `networkPolicies` are deprecated. Capsule 0.15 is moving these to newer resources (rules and TenantReplications). The old fields still work and are much easier to read, so this tutorial uses them. The [Going further](09-clean-up-and-going-further.md#going-further) section links to the new way.
+About the warnings: Capsule 0.15 is moving these to newer resources (rules and TenantReplications). The old fields still work and are much easier to read, so this tutorial uses them. The [Going further](09-clean-up-and-going-further.md#going-further) section links to the new way.
 
 ## Check your work
 

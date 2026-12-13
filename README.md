@@ -88,3 +88,5 @@ make down       # delete the cluster, Keycloak, OpenLDAP and the tutorial's user
 ## Related
 
 [ADR-0009 in the Platform Engineering Handbook](https://github.com/charlmex/platform-engineering-handbook/blob/main/docs/architecture/decisions/0009-one-shared-cluster-per-network-with-capsule-tenants.md) explains the reasoning behind this setup: when one shared cluster with tenants is a good idea, and what it needs around it.
+
+Want the finished platform rather than building it step by step? [k8s-platform-bootstrap](https://github.com/charlmex/k8s-platform-bootstrap) brings up a ready-made cluster with GitOps, SSO, policy, observability and backups in one command, and its [How it's built](https://github.com/charlmex/k8s-platform-bootstrap/blob/main/docs/how-its-built.md) guide explains each piece.

@@ -1,0 +1,14 @@
+# Values for the vcluster Helm chart (https://charts.loft.sh, chart "vcluster").
+# Each experiment gets its own API server, etcd-equivalent and CRDs, running as
+# ordinary pods in a namespace of the dev tenant. Its workload pods are synced
+# into that namespace, so the dev tenant's quota, node pool and network
+# policies still apply to everything the experiment runs.
+controlPlane:
+  statefulSet:
+    image:
+      # The pure open-source build, without the optional pro modules.
+      repository: loft-sh/vcluster-oss
+    persistence:
+      volumeClaim:
+        # Experiments are disposable. No PVC, the state lives in an emptyDir.
+        enabled: false

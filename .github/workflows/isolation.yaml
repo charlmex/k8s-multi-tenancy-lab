@@ -1,0 +1,60 @@
+name: isolation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: shellcheck
+        run: shellcheck -x scripts/*.sh tests/*.sh
+
+  isolation:
+    # Builds the shared cluster, installs Capsule and two vclusters, and runs
+    # every check in tests/. The job summary has the results table.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Read pinned versions
+        run: cat scripts/versions.env >> "$GITHUB_ENV"
+
+      - uses: azure/setup-helm@v5
+
+      - name: Create the kind cluster
+        uses: helm/kind-action@v1.15.2
+        with:
+          version: ${{ env.KIND_VERSION }}
+          config: kind/cluster.yaml
+          cluster_name: tenancy-lab
+          wait: 120s
+
+      - name: Install Capsule and the tenants
+        run: scripts/up.sh
+
+      - name: Run the isolation checks
+        run: tests/run-all.sh
+
+      - name: Debug on failure
+        if: failure()
+        run: |
+          kubectl get nodes -L pool
+          kubectl get tenants -o wide || true
+          kubectl get ns --show-labels
+          kubectl get pods -A -o wide
+          kubectl get resourcequota,networkpolicy,limitrange -A
+          kubectl -n capsule-system logs deploy/capsule-controller-manager --tail=100 || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -60

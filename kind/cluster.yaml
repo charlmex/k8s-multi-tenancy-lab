@@ -1,0 +1,24 @@
+# One shared cluster, the way the "one big cluster per network" proposal looks:
+# a control plane plus two node pools. Capsule pins the prod tenant to the
+# prod pool and dev/test to the nonprod pool.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: tenancy-lab
+kubeadmConfigPatches:
+  # Capsule writes a tenant's nodeSelector as the namespace annotation
+  # scheduler.alpha.kubernetes.io/node-selector. Only the PodNodeSelector
+  # admission plugin turns that annotation into a pod nodeSelector.
+  - |
+    kind: ClusterConfiguration
+    apiServer:
+      extraArgs:
+        - name: enable-admission-plugins
+          value: NodeRestriction,PodNodeSelector
+nodes:
+  - role: control-plane
+  - role: worker
+    labels:
+      pool: prod
+  - role: worker
+    labels:
+      pool: nonprod

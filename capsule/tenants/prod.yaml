@@ -1,0 +1,52 @@
+apiVersion: capsule.clastix.io/v1beta2
+kind: Tenant
+metadata:
+  name: prod
+spec:
+  owners:
+    - kind: Group
+      name: release-managers
+  # Developers can read prod but not change it. Releases are made by the
+  # release-managers group (in real life: by ArgoCD).
+  additionalRoleBindings:
+    - clusterRoleName: view
+      subjects:
+        - apiGroup: rbac.authorization.k8s.io
+          kind: Group
+          name: app-team
+  namespaceOptions:
+    # How many namespaces the tenant owners may create.
+    quota: 3
+  # Every namespace in the tenant gets this node selector. Pods can't escape it.
+  nodeSelector:
+    pool: prod
+  # One budget for the whole tenant, however many namespaces it has.
+  resourceQuotas:
+    scope: Tenant
+    items:
+      - hard:
+          requests.cpu: "4"
+          requests.memory: 4Gi
+          pods: "40"
+  # Defaults so pods without requests still count against the quota.
+  limitRanges:
+    items:
+      - limits:
+          - type: Container
+            defaultRequest:
+              cpu: 10m
+              memory: 32Mi
+            default:
+              cpu: 500m
+              memory: 256Mi
+  # Copied into every namespace of the tenant: ingress only from the same
+  # tenant. Traffic from other tenants is dropped.
+  networkPolicies:
+    items:
+      - podSelector: {}
+        policyTypes: [Ingress]
+        ingress:
+          - from:
+              - namespaceSelector:
+                  matchLabels:
+                    capsule.clastix.io/tenant: prod

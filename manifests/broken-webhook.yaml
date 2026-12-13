@@ -1,0 +1,29 @@
+# What a half-installed or crashed operator leaves behind: a fail-closed
+# admission webhook whose service doesn't answer. Every ConfigMap create that
+# reaches this API server is rejected until it is removed.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: broken-experiment
+webhooks:
+  - name: configmaps.broken-experiment.lab.example.com
+    admissionReviewVersions: [v1]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 3
+    clientConfig:
+      service:
+        name: does-not-exist
+        namespace: default
+        path: /validate
+    rules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [configmaps]
+    # Keep the lab's own system namespaces working so the test can clean up.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, capsule-system, local-path-storage]

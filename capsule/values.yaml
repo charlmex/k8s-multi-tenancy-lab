@@ -1,0 +1,10 @@
+# Helm values for oci://ghcr.io/projectcapsule/charts/capsule
+manager:
+  options:
+    # A namespace in tenant "dev" must be called dev-<something>. Keeps names
+    # unique across tenants and makes the environment obvious in every tool.
+    forceTenantPrefix: true
+    # People are Capsule users when they carry this group (from your IdP).
+    users:
+      - kind: Group
+        name: projectcapsule.dev

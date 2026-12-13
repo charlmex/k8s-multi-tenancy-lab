@@ -10,11 +10,16 @@ echo "== vcluster: experiments with their own control plane"
 expect_ok "$S" "alice creates dev-exp-a in the dev tenant" create_ns_as dev dev-exp-a "${ALICE[@]}"
 expect_ok "$S" "alice creates dev-exp-b in the dev tenant" create_ns_as dev dev-exp-b "${ALICE[@]}"
 
+# Helm 3 reads a chart name as a local path first, and this repo has a
+# vcluster/ folder. Run helm from an empty directory so "vcluster" always
+# means the chart from --repo.
+HELM_TMP=$(mktemp -d)
 for vc in exp-a exp-b; do
-  helm upgrade --install "$vc" vcluster --repo https://charts.loft.sh --version "$VCLUSTER_VERSION" \
-    -n "dev-$vc" -f "$ROOT/vcluster/vcluster.yaml" >/dev/null &
+  (cd "$HELM_TMP" && helm upgrade --install "$vc" vcluster --repo https://charts.loft.sh \
+    --version "$VCLUSTER_VERSION" -n "dev-$vc" -f "$ROOT/vcluster/vcluster.yaml" >/dev/null) &
 done
 wait
+rmdir "$HELM_TMP"
 # Without persistence the control plane is a Deployment, with it a
 # StatefulSet. Wait for whichever exists, then for its kubeconfig Secret.
 for vc in exp-a exp-b; do

@@ -8,3 +8,11 @@ manager:
     users:
       - kind: Group
         name: projectcapsule.dev
+
+# Capsule makes and rotates its own webhook certificate, so the lab doesn't
+# need cert-manager. On a real cluster that already runs cert-manager, flip
+# these two settings.
+certManager:
+  generateCertificates: false
+tls:
+  enableController: true

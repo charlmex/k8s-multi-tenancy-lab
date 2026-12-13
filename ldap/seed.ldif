@@ -1,0 +1,61 @@
+# The directory the company already has: people, and the teams they're in.
+# Loaded into OpenLDAP in chapter 9 with ldapadd.
+
+dn: ou=people,dc=lab,dc=local
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=lab,dc=local
+objectClass: organizationalUnit
+ou: groups
+
+# --- People. Every password is "password". --------------------------------
+
+dn: uid=dana,ou=people,dc=lab,dc=local
+objectClass: inetOrgPerson
+uid: dana
+cn: Dana Developer
+sn: Developer
+givenName: Dana
+mail: dana@lab.local
+userPassword: password
+
+dn: uid=sam,ou=people,dc=lab,dc=local
+objectClass: inetOrgPerson
+uid: sam
+cn: Sam Release
+sn: Release
+givenName: Sam
+mail: sam@lab.local
+userPassword: password
+
+dn: uid=lee,ou=people,dc=lab,dc=local
+objectClass: inetOrgPerson
+uid: lee
+cn: Lee Newjoiner
+sn: Newjoiner
+givenName: Lee
+mail: lee@lab.local
+userPassword: password
+
+# --- Groups ---------------------------------------------------------------
+
+# Everyone who may use Kubernetes at all.
+dn: cn=k8s-users,ou=groups,dc=lab,dc=local
+objectClass: groupOfNames
+cn: k8s-users
+member: uid=dana,ou=people,dc=lab,dc=local
+member: uid=sam,ou=people,dc=lab,dc=local
+member: uid=lee,ou=people,dc=lab,dc=local
+
+# The application team. Owns dev and test.
+dn: cn=team-app,ou=groups,dc=lab,dc=local
+objectClass: groupOfNames
+cn: team-app
+member: uid=dana,ou=people,dc=lab,dc=local
+
+# Release managers. Own prod.
+dn: cn=release-managers,ou=groups,dc=lab,dc=local
+objectClass: groupOfNames
+cn: release-managers
+member: uid=sam,ou=people,dc=lab,dc=local

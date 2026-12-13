@@ -55,20 +55,21 @@ It takes about an hour and a half, and needs a Linux machine or WSL2 with about 
 | 6 | [Quotas and network policies](tutorial/06-quotas-and-network-policies.md) | A tenant-wide budget, and traffic allowed inside a tenant but not between them |
 | 7 | [What a tenant can't isolate](tutorial/07-what-a-tenant-cannot-isolate.md) | A CRD and a broken webhook from a dev experiment reaching prod |
 | 8 | [Experiments in a virtual cluster](tutorial/08-experiments-in-a-virtual-cluster.md) | vcluster inside the dev tenant: its own CRDs and webhooks, the tenant's rules still applied |
-| 9 | [Clean up and going further](tutorial/09-clean-up-and-going-further.md) | Tearing down, and ideas to take it further |
+| 9 | [Log in with Keycloak and LDAP](tutorial/09-log-in-with-keycloak-and-ldap.md) (optional) | Teams that already exist as LDAP groups own tenants through Keycloak and OIDC. Adding someone to the group gives access, removing them takes it away |
+| 10 | [Clean up and going further](tutorial/10-clean-up-and-going-further.md) | Tearing down, and ideas to take it further |
 
 [Start with chapter 0 →](tutorial/00-prerequisites.md)
 
 ## The tutorial is tested
 
-CI runs every command from chapters 1 to 8, exactly as written, on a fresh cluster on every change, and checks the results each chapter says you should see. If a chapter stops working, the badge at the top turns red.
+CI runs every command from chapters 1 to 9, exactly as written, on a fresh cluster on every change, and checks the results each chapter says you should see. If a chapter stops working, the badge at the top turns red.
 
 You can use the same thing as a shortcut, or to check your own work:
 
 ```bash
 make tutorial   # run every chapter's commands in order
 make verify     # check the end state
-make down       # delete the cluster and the tutorial's users
+make down       # delete the cluster, Keycloak, OpenLDAP and the tutorial's users
 ```
 
 ## Repository layout

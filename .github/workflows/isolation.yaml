@@ -2,7 +2,7 @@ name: isolation
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   pull_request:
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Read pinned versions
-        run: cat scripts/versions.env >> "$GITHUB_ENV"
+        run: grep -E '^[A-Z_]+=' scripts/versions.env >> "$GITHUB_ENV"
 
       - uses: azure/setup-helm@v5
 
